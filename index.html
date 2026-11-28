@@ -356,6 +356,42 @@ main { padding-block: 28px 40px; display: grid; gap: 28px; }
 
 .cargando { color: var(--tenue); text-align: center; padding: 48px 0; }
 
+/* Ganadores: solo el primer lugar de cada categoría */
+.rejilla-ganadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+.ganador {
+  --acento: var(--oro);
+  position: relative; overflow: hidden; min-width: 0;
+  display: grid; gap: 14px; justify-items: center; align-content: start; text-align: center;
+  padding: 28px 22px 26px; border-radius: 22px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.14), transparent 60%),
+    var(--escenario);
+  border: 3px solid var(--acento);
+  box-shadow: 0 8px 0 var(--noche), 0 0 40px -10px var(--acento);
+}
+.ganador .cat {
+  font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.1;
+  color: var(--acento); text-transform: uppercase; letter-spacing: .02em; margin: 0;
+}
+.ganador .trofeo { width: 76px; height: 76px; color: var(--oro); filter: drop-shadow(0 4px 0 var(--noche)); }
+.ganador .lugar {
+  display: inline-block; padding: 4px 16px; border-radius: 999px;
+  background: var(--oro); color: var(--noche);
+  font-weight: 800; font-size: 14px; letter-spacing: .12em; text-transform: uppercase;
+  box-shadow: 0 3px 0 var(--noche);
+}
+.ganador .persona { display: grid; gap: 6px; justify-items: center; }
+.ganador .persona + .persona { border-top: 1px dashed var(--linea); padding-top: 14px; }
+.ganador .iniciales { width: 72px; height: 72px; font-size: 28px; border-width: 3px; }
+.ganador .iniciales.sigla { font-size: 17px; }
+.ganador .nombre-ganador {
+  font-family: var(--display); font-weight: 800; font-size: clamp(26px, 4vw, 36px); line-height: 1.1;
+  margin: 0; text-wrap: balance; overflow-wrap: anywhere;
+}
+.ganador .detalle { color: var(--tenue); font-size: 15px; margin: 0; }
+.ganador .votos-ganador { color: var(--tenue); font-size: 14px; margin: 0; font-variant-numeric: tabular-nums; }
+.ganador .sin-votos { color: var(--tenue); margin: 0; }
+
 @media (max-width: 560px) {
   .cabecera { padding-block: 28px 22px; }
   .pestana { padding: 10px; }
@@ -382,7 +418,7 @@ main { padding-block: 28px 40px; display: grid; gap: 28px; }
 </header>
 
 <main class="envoltura" id="app">
-  <p class="cargando">Cargando los videos…</p>
+  <p class="cargando">Cargando…</p>
 </main>
 
 <div class="barra" id="barra" hidden>
@@ -452,7 +488,7 @@ main { padding-block: 28px 40px; display: grid; gap: 28px; }
     obtenerDatos: function () { return EJEMPLO; },
     enviarVoto: function () { return { ok: true }; },
     obtenerResultados: function () {
-      var votos = [42, 31, 12, 55, 28, 47, 36, 40, 22, 30, 18, 25];
+      var votos = [42, 31, 55, 47, 47, 40, 22, 30, 18, 25, 12, 9];
       var i = 0;
       return {
         ok: true, titulo: EJEMPLO.titulo, organiza: EJEMPLO.organiza, abierta: true, votantes: 96,
@@ -925,9 +961,61 @@ main { padding-block: 28px 40px; display: grid; gap: 28px; }
     app.replaceChildren(datos, el('div', { class: 'rejilla-resultados' }, paneles));
   }
 
+  /* ════════════ GANADORES ════════════ */
+  var TROFEO = '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M18 6h28v6h10v8c0 8-6 14-13.5 14.8C40 41 36.6 44 33 44.8V52h9v6H22v-6h9v-7.2c-3.6-.8-7-3.8-9.5-10C14 34 8 28 8 20v-8h10V6Zm0 12h-4v2c0 4.4 2.6 8 6.2 9.4C18.8 26 18 22 18 18Zm28 0c0 4-.8 8-2.2 11.4C47.4 28 50 24.4 50 20v-2h-4Z"/></svg>';
+
+  function iniciarGanadores(clave) {
+    pintarCabecera({ titulo: 'Final Concursos' }, 'Ganadores');
+    var cargar = function () {
+      llamar('obtenerResultados', clave).then(function (r) {
+        if (!r || !r.ok) { pintarEstado(null, 'No se pueden mostrar los ganadores', (r && r.mensaje) || ''); return; }
+        r.categorias = (r.categorias || []).filter(function (c) { return c.videos && c.videos.length; });
+        pintarGanadores(r);
+      }).catch(function () {
+        // Si nunca cargó, avisa; si ya había ganadores en pantalla, los deja.
+        if (!document.querySelector('.rejilla-ganadores')) pintarEstado(null, 'No se pudieron cargar los ganadores', 'Revisa la conexión. La página lo intentará de nuevo sola.');
+      });
+    };
+    cargar();
+    setInterval(cargar, 30000);
+  }
+
+  function personaGanadora(v) {
+    var partes = String(v.participante || '').split(' · ');
+    var campo = partes.length && /^[A-Z][A-Za-z]{2,6}$/.test(partes[partes.length - 1]) ? partes.pop() : '';
+    var detalle = partes.join(' · ');
+    var esCampo = !!campo && /^(Misión|Asociación|Unión)\b/.test(v.titulo);
+    return el('div', { class: 'persona' },
+      el('div', { class: 'iniciales' + (esCampo ? ' sigla' : ''), 'aria-hidden': 'true', text: esCampo ? campo : iniciales(v.titulo) }),
+      el('p', { class: 'nombre-ganador', text: v.titulo }),
+      (detalle || (campo && !esCampo)) ? el('p', { class: 'detalle', text: [detalle, esCampo ? '' : campo].filter(Boolean).join(' · ') }) : null);
+  }
+
+  function pintarGanadores(r) {
+    pintarCabecera({ titulo: r.titulo, organiza: r.organiza, categorias: r.categorias.map(function (c) { return c.nombre; }) }, 'Ganadores');
+    var tarjetas = r.categorias.map(function (c) {
+      var max = c.videos.reduce(function (m, v) { return Math.max(m, v.votos); }, 0);
+      var primeros = max > 0 ? c.videos.filter(function (v) { return v.votos === max; }) : [];
+      var pct = c.total ? Math.round(max * 100 / c.total) : 0;
+      var trofeo = el('div', { class: 'trofeo' });
+      trofeo.innerHTML = TROFEO; // dibujo fijo, sin datos de la hoja
+      return conAcento(el('section', { class: 'ganador' },
+        el('h2', { class: 'cat', text: c.nombre }),
+        trofeo,
+        primeros.length ? el('span', { class: 'lugar', text: primeros.length > 1 ? 'Empate · 1.er lugar' : '1.er lugar' }) : null,
+        primeros.length
+          ? primeros.map(personaGanadora)
+          : el('p', { class: 'sin-votos', text: 'Todavía no hay votos en esta categoría.' }),
+        primeros.length ? el('p', { class: 'votos-ganador', text: max + (max === 1 ? ' voto' : ' votos') + ' · ' + pct + '% de la categoría' }) : null
+      ), c.nombre);
+    });
+    app.replaceChildren(el('div', { class: 'rejilla-ganadores' }, tarjetas));
+  }
+
   /* ── Inicio ── */
   parametros().then(function (p) {
     if (p.vista === 'resultados') iniciarResultados(p.clave || '');
+    else if (p.vista === 'ganadores') iniciarGanadores(p.clave || '');
     else iniciarVotacion();
   });
 })();
