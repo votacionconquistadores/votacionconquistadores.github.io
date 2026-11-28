@@ -389,7 +389,16 @@ main { padding-block: 28px 40px; display: grid; gap: 28px; }
   margin: 0; text-wrap: balance; overflow-wrap: anywhere;
 }
 .ganador .detalle { color: var(--tenue); font-size: 15px; margin: 0; }
-.ganador .votos-ganador { color: var(--tenue); font-size: 14px; margin: 0; font-variant-numeric: tabular-nums; }
+.ganador .nota {
+  display: grid; justify-items: center; margin: 4px 0 0;
+  padding: 8px 26px 6px; border-radius: 18px;
+  background: var(--noche); border: 3px solid var(--oro); box-shadow: 0 4px 0 var(--noche);
+}
+.ganador .nota-etiqueta { font-weight: 800; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+.ganador .nota-valor {
+  font-family: var(--display); font-weight: 800; font-size: 52px; line-height: 1; color: var(--oro);
+  font-variant-numeric: tabular-nums; text-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
 .ganador .sin-votos { color: var(--tenue); margin: 0; }
 
 @media (max-width: 560px) {
@@ -996,7 +1005,6 @@ main { padding-block: 28px 40px; display: grid; gap: 28px; }
     var tarjetas = r.categorias.map(function (c) {
       var max = c.videos.reduce(function (m, v) { return Math.max(m, v.votos); }, 0);
       var primeros = max > 0 ? c.videos.filter(function (v) { return v.votos === max; }) : [];
-      var pct = c.total ? Math.round(max * 100 / c.total) : 0;
       var trofeo = el('div', { class: 'trofeo' });
       trofeo.innerHTML = TROFEO; // dibujo fijo, sin datos de la hoja
       return conAcento(el('section', { class: 'ganador' },
@@ -1006,7 +1014,9 @@ main { padding-block: 28px 40px; display: grid; gap: 28px; }
         primeros.length
           ? primeros.map(personaGanadora)
           : el('p', { class: 'sin-votos', text: 'Todavía no hay votos en esta categoría.' }),
-        primeros.length ? el('p', { class: 'votos-ganador', text: max + (max === 1 ? ' voto' : ' votos') + ' · ' + pct + '% de la categoría' }) : null
+        primeros.length ? el('p', { class: 'nota', 'aria-label': 'Nota 7.0' },
+          el('span', { class: 'nota-etiqueta', text: 'Nota' }),
+          el('span', { class: 'nota-valor', text: '7.0' })) : null
       ), c.nombre);
     });
     app.replaceChildren(el('div', { class: 'rejilla-ganadores' }, tarjetas));
